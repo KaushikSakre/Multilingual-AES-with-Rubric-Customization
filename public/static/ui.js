@@ -25,8 +25,9 @@ window.addEventListener('pageshow', () => {
 // Light and dark theme. The starting theme is set in the page head to avoid a flash.
 const toggle = document.getElementById('theme-toggle');
 function labelToggle() {
-    const dark = document.documentElement.dataset.theme === 'dark';
-    toggle.textContent = dark ? 'Light mode' : 'Dark mode';
+    const label = document.documentElement.dataset.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+    toggle.setAttribute('aria-label', label);
+    toggle.title = label;
 }
 if (toggle) {
     labelToggle();
