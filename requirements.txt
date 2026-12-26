@@ -1,3 +1,5 @@
-Flask
-torch
-transformers
+Flask>=3.0
+psycopg[binary]>=3.2
+bcrypt>=4.0
+langchain-groq>=0.3
+python-dotenv>=1.0
