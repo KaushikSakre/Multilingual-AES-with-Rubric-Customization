@@ -4,3 +4,4 @@ MAESRC.png
 .env
 .venv/
 venv/
+.env.local
