@@ -1,0 +1,28 @@
+{% macro rubric_sections(sections) %}
+{% for content in sections %}
+    <h3>{{ content.section }} <span class="muted">({{ content.percentage or 0 }}%)</span></h3>
+    {% if content.description %}<p class="muted">{{ content.description }}</p>{% endif %}
+    {% if content.arguments %}
+    <ul>
+        {% for arg in content.arguments %}
+        <li><strong>{{ arg.name }} ({{ arg.weight or 0 }}%)</strong>
+            <ul>{% for detail in arg.details %}<li>{{ detail }}</li>{% endfor %}</ul>
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+{% endfor %}
+{% endmacro %}
+
+{% macro score_list(report) %}
+<ul class="score">
+    {% for item in report %}
+    {% set out = item.percentage|float %}
+    <li>
+        <div class="row"><span>{{ item.section }}</span><span>{{ item.percentage_awarded }}{% if item.percentage %} / {{ item.percentage }}{% endif %}</span></div>
+        {% if out > 0 %}<div class="bar"><span style="width:{{ [[item.percentage_awarded|float / out * 100, 0]|max, 100]|min }}%"></span></div>{% endif %}
+        {% if item.comment %}<p>{{ item.comment }}</p>{% endif %}
+    </li>
+    {% endfor %}
+</ul>
+{% endmacro %}
