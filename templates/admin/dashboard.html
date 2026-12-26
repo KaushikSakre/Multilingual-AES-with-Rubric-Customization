@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard</title>
     <link rel="stylesheet" href="/static/admin.css">
+    <link rel="stylesheet" href="/static/ui.css">
 </head>
 <body>
     <div class="admin-container">
@@ -18,69 +19,66 @@
         </div>
 
         <!-- Main Content -->
-        <div class="main-content">
-            <!-- Rubric Creation -->
-            <form id="structure-form" onsubmit="event.preventDefault();">
-                <label for="topic">Essay Topic:</label>
+        <main class="main-content builder">
+            <form id="structure-form" class="step" onsubmit="event.preventDefault();">
+                <h2>1. Describe the essay</h2>
+                <label for="topic">Essay topic</label>
                 <input type="text" id="topic" name="topic" placeholder="Enter topic" required>
 
-                <label for="difficulty">Difficulty Level:</label>
+                <label for="difficulty">Difficulty level</label>
                 <select id="difficulty" name="difficulty">
                     <option value="Easy">Easy</option>
                     <option value="Medium">Medium</option>
                     <option value="Hard">Hard</option>
                 </select>
 
-                <label for="standard">Select Standard:</label>
+                <label for="standard">Standard</label>
                 <select id="standard" name="standard">
                     <option value="8th">8th</option>
                     <option value="9th">9th</option>
                     <option value="10th">10th</option>
                 </select>
 
-                <label for="language">Language:</label>
+                <label for="language">Language</label>
                 <select id="language" name="language">
                     <option value="English">English</option>
                     <option value="Hindi">Hindi</option>
                     <option value="Marathi">Marathi</option>
                 </select>
 
-                
-                <button type="button" id="generate-btn">Generate Structure</button>
-
-                <!-- Readable Markdown Preview -->
-                <div class="structure-box" style="margin-top: 20px;">
-                    <label for="final-structure-markdown">Final Structure (Readable Format)</label>
-                    <textarea id="final-structure-markdown" readonly></textarea>
-                </div>
+                <button type="button" id="generate-btn">Generate rubric</button>
             </form>
 
-            <div class="structure-section">
-                <div class="structure-box">
-                    <label for="structure-json">First Structure (Auto-generated)</label>
-                    <textarea id="structure-json" readonly></textarea>
-                </div>
-            
-                <div class="structure-box">
-                    <label for="edit-structure">Suggested Edits (Optional)</label>
-                    <textarea id="edit-structure" placeholder="Suggest minor tweaks..."></textarea>
-                    <button type="button" id="make-edit-btn" style="margin-top: 8px;">✏️ Make Edit</button>
-                </div>
+            <section class="step">
+                <h2>2. Review the rubric</h2>
+                <textarea id="final-structure-markdown" aria-label="Rubric preview" placeholder="Your rubric will appear here." readonly></textarea>
+            </section>
 
-                <div class="structure-box">
-                    <label for="final-structure">Edited Structure (Final version saved to DB)</label>
-                    <textarea id="final-structure" placeholder="Paste or edit final structure here..."></textarea>
-                </div>
-            </div>
+            <section class="step">
+                <h2>3. Ask for changes (optional)</h2>
+                <p class="hint">Say what to change, for example "Give grammar 20% and add a section for examples".</p>
+                <textarea id="edit-structure" aria-label="Changes you want" placeholder="Describe your changes..."></textarea>
+                <button type="button" id="make-edit-btn">Apply changes</button>
+            </section>
 
-            <!-- Finalization -->
-            <div class="bottom-section">
-                <button id="finalize-structure">Finalize Structure</button>
-                <div id="finalize-status"></div>
-            </div>
-        </div>
+            <details class="step">
+                <summary>Advanced: edit the rubric data by hand</summary>
+                <label for="final-structure">Current rubric (this version is saved)</label>
+                <textarea id="final-structure"></textarea>
+                <label for="structure-json">First generated version</label>
+                <textarea id="structure-json" readonly></textarea>
+            </details>
+
+            <section class="step">
+                <h2>4. Save</h2>
+                <p class="hint">Students can write on this topic once it is saved.</p>
+                <button type="button" id="finalize-structure">Save rubric</button>
+                <p id="finalize-status" role="status"></p>
+            </section>
+        </main>
     </div>
 
     <script src="/static/script.js"></script>
+    <script src="/static/ui.js"></script>
 </body>
 </html>
