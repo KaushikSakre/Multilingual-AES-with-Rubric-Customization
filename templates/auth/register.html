@@ -5,13 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Register</title>
     <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="/static/ui.css">
 </head>
 <body>
     <div class="login-container">
         <h2>Create an Account</h2>
+        {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
         <form method="POST">
-            <input type="text" name="username" placeholder="Username" required>
-            <input type="password" name="password" placeholder="Password" required>
+            <input type="text" name="username" placeholder="Username" aria-label="Username" autocomplete="username" value="{{ username or '' }}" required>
+            <input type="password" name="password" placeholder="Password" aria-label="Password" autocomplete="new-password" required>
             <input type="password" name="admin_code" placeholder="Admin code (admins only)">
             <div class="button-container">
                 <button type="submit" name="role" value="user" class="user-btn">Register as User</button>
@@ -20,5 +22,6 @@
         </form>
         <p>Already have an account? <a href="/login">Login</a></p>
     </div>
+    <script src="/static/ui.js"></script>
 </body>
 </html>
