@@ -53,7 +53,7 @@ def login():
             session['user_id'] = user['id']
             return redirect(url_for('user_dashboard') if role == "user" else url_for('admin_dashboard'))
 
-        return "Invalid credentials or role mismatch!"
+        return render_template('auth/login.html', error="Wrong username, password or role.", username=username), 401
     
     return render_template('auth/login.html')
 
@@ -66,11 +66,11 @@ def register():
         role = request.form.get('role')
 
         if role not in ('user', 'admin'):
-            return "Invalid role!", 400
+            return render_template('auth/register.html', error="Choose a valid role.", username=username), 400
         if role == 'admin':
             code = request.form.get('admin_code', '')
             if not ADMIN_SIGNUP_CODE or not hmac.compare_digest(code.encode('utf-8'), ADMIN_SIGNUP_CODE.encode('utf-8')):
-                return "Invalid admin signup code!", 403
+                return render_template('auth/register.html', error="That admin code is not correct.", username=username), 403
 
         hashed_password = bcrypt.hashpw(raw_password.encode('utf-8'), bcrypt.gensalt())
 
@@ -87,7 +87,7 @@ def register():
         conn.close()
 
         if not new_user:
-            return "User already exists!"
+            return render_template('auth/register.html', error="That username is already taken.", username=username), 409
         user_id = new_user['id']
 
         session['username'] = username
@@ -357,65 +357,60 @@ def submit_essay(rubric_id):
 
     if request.method == 'POST':
         essay_text = request.form['essay']
+        # Release the connection while the model works
+        cursor.close()
+        conn.close()
 
-        # ✅ Store the essay
-        cursor.execute("""
-            INSERT INTO submissions (user_id, rubric_id, content)
-            VALUES (%s, %s, %s)
-            RETURNING id
-        """, (user_id, rubric_id, essay_text))
-        submission_id = cursor.fetchone()['id']
-        conn.commit()
+        try:
+            scores = evaluate_essay(essay_text, rubric_structure, rubric['language'])
+            score_report = scores.get("score_report", [])
+        except Exception:
+            app.logger.exception("Essay evaluation failed")
+            return render_template('user/submitessay.html', rubric=rubric, structure=rubric_structure,
+                                   essay_text=essay_text,
+                                   error="We could not grade your essay just now. Your text is still here, so please try again."), 502
 
-        # ✅ Evaluate essay
-        scores = evaluate_essay(essay_text, rubric_structure, rubric['language'])
-        #feedback_json = evaluate(essay_text, rubric_structure)
-
-        # ✅ Extract scores properly from score_report
         def extract_score(report, keywords):
             for section in report:
                 if any(keyword.lower() in section["section"].lower() for keyword in keywords):
                     return section.get("percentage_awarded", 0)
             return 0
 
-        score_report = scores.get("score_report", [])
-
         content_score = extract_score(score_report, ["Main Body", "Body", "मुद्दे", "Arguments"])
         grammar_score = extract_score(score_report, ["Grammar", "व्याकरण"])
         structure_score = extract_score(score_report, ["Coherence", "Organization", "सुसंगती"])
         conclusion_score = extract_score(score_report, ["Conclusion", "निष्कर्ष"])
         final_score = scores.get("percentage_awarded", 0)
-        feedback_text = scores.get("overall_feedback", "")
+        feedback = {"overall_feedback": scores.get("overall_feedback", ""), "score_report": score_report}
 
-        # ✅ Insert into feedback table
+        # Essay and feedback are saved together, so a failed grading leaves no half record
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute("""
+            INSERT INTO submissions (user_id, rubric_id, content)
+            VALUES (%s, %s, %s)
+            RETURNING id
+        """, (user_id, rubric_id, essay_text))
+        submission_id = cursor.fetchone()['id']
         cursor.execute("""
             INSERT INTO feedback (
                 submission_id, content_score, grammar_score, structure_score,
                 conclusion_score, final_score, feedback_text
             )
             VALUES (%s, %s, %s, %s, %s, %s, %s)
-        """, (
-            submission_id,
-            content_score,
-            grammar_score,
-            structure_score,
-            conclusion_score,
-            final_score,
-            json.dumps(feedback_text)
-        ))
-
+        """, (submission_id, content_score, grammar_score, structure_score,
+              conclusion_score, final_score, json.dumps(feedback, ensure_ascii=False)))
         conn.commit()
         cursor.close()
         conn.close()
 
         return render_template('user/submitessay.html', rubric=rubric, structure=rubric_structure,
-                               feedback={"scores": scores})
+                               essay_text=essay_text, feedback={"scores": scores})
 
     # GET request
     cursor.close()
     conn.close()
     return render_template('user/submitessay.html', rubric=rubric, structure=rubric_structure)
-
 
 
 @app.route('/select_language')
