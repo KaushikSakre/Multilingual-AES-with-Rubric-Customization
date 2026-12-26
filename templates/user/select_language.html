@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Select Language</title>
     <link rel="stylesheet" href="/static/styles.css">
     <style>
@@ -40,6 +41,7 @@
             height: 100%;
         }
     </style>
+    <link rel="stylesheet" href="/static/ui.css">
 </head>
 <body>
 <div class="dashboard-container">
@@ -56,11 +58,12 @@
     <div class="main-content">
         <h1>🌐 Select Language for Essay Topics</h1>
         <div class="language-grid">
-            <form method="POST" action="/dashboard"><button name="language" value="English" class="language-card">🇬🇧 English</button></form>
-            <form method="POST" action="/dashboard"><button name="language" value="Hindi" class="language-card">🇮🇳 Hindi</button></form>
-            <form method="POST" action="/dashboard"><button name="language" value="Marathi" class="language-card">🇲🇭 Marathi</button></form>
+            <form method="POST" action="/dashboard"><button name="language" value="English" class="language-card">English</button></form>
+            <form method="POST" action="/dashboard"><button name="language" value="Hindi" class="language-card"><span lang="hi">हिन्दी</span>&nbsp;(Hindi)</button></form>
+            <form method="POST" action="/dashboard"><button name="language" value="Marathi" class="language-card"><span lang="mr">मराठी</span>&nbsp;(Marathi)</button></form>
         </div>
     </div>
 </div>
+    <script src="/static/ui.js"></script>
 </body>
 </html>
