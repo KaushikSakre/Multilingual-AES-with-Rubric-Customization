@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Submit Essay</title>
     <link rel="stylesheet" href="/static/styles.css">
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/static/ui.css">
 </head>
 <body>
@@ -60,7 +61,7 @@
         {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
         <form method="POST" data-busy-text="Grading your essay. This can take up to a minute, so please keep this page open.">
             <label for="essay">📝 Your Essay:</label>
-            <textarea id="essay" name="essay" rows="15" required placeholder="Write your essay here...">{{ essay_text or '' }}</textarea>
+            <textarea id="essay" name="essay" rows="15" maxlength="10000" required placeholder="Write your essay here...">{{ essay_text or '' }}</textarea>
             <button type="submit" class="write-btn">🚀 Submit Essay</button>
         </form>
 
