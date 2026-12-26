@@ -14,6 +14,6 @@ if not API_KEY:
 # Initialize LLM (single instance to be reused)
 llm = ChatGroq(
     api_key=API_KEY,
-    model_name="llama3-70b-8192",
+    model_name=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
     temperature=0.4
 )
