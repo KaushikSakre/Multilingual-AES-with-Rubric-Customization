@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{% endblock %} | Multilingual Automated Essay Scoring and Feedback Generation</title>
+    <meta name="description" content="Teachers set the rubric. Students get an AI score and feedback on their essays in English, Hindi or Marathi.">
+    <script>
+        (function () {
+            var saved = null;
+            try { saved = localStorage.getItem('theme'); } catch (e) {}
+            document.documentElement.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        })();
+    </script>
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/static/theme.css">
+</head>
+<body>
+{% macro link(href, text) %}<a href="{{ href }}"{% if request.path == href %} aria-current="page"{% endif %}>{{ text }}</a>{% endmacro %}
+<header class="site-header">
+    <div class="wrap">
+        <a class="brand" href="/">Multilingual Automated Essay Scoring and Feedback Generation</a>
+        <nav aria-label="Main">
+            {% if session.get('role') == 'user' %}
+                {{ link('/dashboard', 'Topics') }}
+                {{ link('/select_language', 'Language') }}
+                {{ link('/history', 'My essays') }}
+                <a href="/logout">Log out ({{ session['username'] }})</a>
+            {% elif session.get('role') == 'admin' %}
+                {{ link('/admin_dashboard', 'Create rubric') }}
+                {{ link('/admin_previous_work', 'Saved rubrics') }}
+                <a href="/logout">Log out ({{ session['username'] }})</a>
+            {% else %}
+                {% block guest_links %}{% endblock %}
+                {{ link('/login', 'Log in') }}
+                <a class="btn small" href="/register">Sign up</a>
+            {% endif %}
+            <button type="button" class="theme-toggle" id="theme-toggle">Theme</button>
+        </nav>
+    </div>
+</header>
+<main class="wrap {% block width %}{% endblock %}">
+{% block content %}{% endblock %}
+</main>
+<footer class="site-footer"><div class="wrap">Multilingual Automated Essay Scoring and Feedback Generation. Scores are AI practice feedback and can be wrong.</div></footer>
+<script src="/static/ui.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
