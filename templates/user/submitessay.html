@@ -2,8 +2,10 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Submit Essay</title>
     <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="/static/ui.css">
 </head>
 <body>
 <div class="dashboard-container">
@@ -55,9 +57,10 @@
         </div>
 
         <!-- Essay Submission -->
-        <form method="POST">
+        {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+        <form method="POST" data-busy-text="Grading your essay. This can take up to a minute, so please keep this page open.">
             <label for="essay">📝 Your Essay:</label>
-            <textarea id="essay" name="essay" rows="15" required placeholder="Write your essay here..."></textarea>
+            <textarea id="essay" name="essay" rows="15" required placeholder="Write your essay here...">{{ essay_text or '' }}</textarea>
             <button type="submit" class="write-btn">🚀 Submit Essay</button>
         </form>
 
@@ -82,5 +85,6 @@
         {% endif %}
     </div>
 </div>
+    <script src="/static/ui.js"></script>
 </body>
 </html>
