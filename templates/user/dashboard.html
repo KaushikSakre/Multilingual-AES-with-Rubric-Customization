@@ -1,50 +1,23 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>User Dashboard</title>
-    <link rel="stylesheet" href="/static/styles.css">
-    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/static/ui.css">
-</head>
-<body>
-<div class="dashboard-container">
-    <!-- Left Sidebar -->
-    <div class="sidebar user-sidebar">
-        <div class="profile-box">
-            <h2>{{ session['username'] }}</h2>
-        </div>
-        <div class="sidebar-links">
-            <a href="/history">📚 Essay History</a>
-            <a href="/logout">🚪 Logout</a>
-        </div>
-    </div>
-
-    <!-- Main Content -->
-    <div class="main-content">
-        <h1>📝 Available Essay Topics</h1>
-
-        {% if topics %}
-            <div class="topic-grid">
-                {% for topic in topics %}
-                    <div class="topic-card">
-                        <h3>{{ topic.topic }}</h3>
-                        <p><strong>Admin:</strong> {{ topic.created_by }}</p>
-                        <p><strong>Difficulty:</strong> {{ topic.difficulty_level }}</p>
-                        <p><strong>Standard:</strong> {{ topic.standard }}</p>
-                        {% if topic.requirements %}
-                            <div class="markdown-content">{{ topic.requirements | safe }}</div>
-                        {% endif %}
-                        <a href="/submit_essay/{{ topic.id }}" class="write-btn">✍️ Write Essay</a>
-                    </div>
-                {% endfor %}
-            </div>
-        {% else %}
-            <p class="no-topics-msg">No topics available at the moment.</p>
-        {% endif %}
-    </div>
+{% extends 'base.html' %}
+{% block title %}Essay topics{% endblock %}
+{% block content %}
+<h1>Essay topics</h1>
+<p class="muted">Showing {{ selected_language }} topics. <a href="/select_language">Change language</a></p>
+{% if topics %}
+<div class="grid">
+    {% for topic in topics %}
+    <article class="card lift">
+        <h3>{{ topic.topic }}</h3>
+        <ul class="badges">
+            <li>{{ topic.difficulty_level }}</li>
+            <li>{{ topic.standard }} standard</li>
+            <li>by {{ topic.created_by }}</li>
+        </ul>
+        <a href="/submit_essay/{{ topic.id }}" class="btn">Write essay</a>
+    </article>
+    {% endfor %}
 </div>
-    <script src="/static/ui.js"></script>
-</body>
-</html>
+{% else %}
+<div class="card">No topics yet in this language. Check back later or choose another language.</div>
+{% endif %}
+{% endblock %}
