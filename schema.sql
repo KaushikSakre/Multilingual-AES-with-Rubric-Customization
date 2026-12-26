@@ -35,3 +35,12 @@ CREATE TABLE IF NOT EXISTS feedback (
     final_score      NUMERIC,
     feedback_text    TEXT
 );
+
+-- Used by limits.py
+CREATE TABLE IF NOT EXISTS attempts (
+    id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    key        TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS attempts_key_time ON attempts (key, created_at);
+CREATE INDEX IF NOT EXISTS attempts_time ON attempts (created_at);
