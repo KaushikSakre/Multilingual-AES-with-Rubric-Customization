@@ -5,10 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login</title>
     <link rel="stylesheet" href="/static/styles.css">
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/static/ui.css">
 </head>
 <body>
     <div class="login-container">
+        <a href="/">&larr; Home</a>
         <h2>Welcome Back</h2>
         <p>Select your role</p>
         {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
