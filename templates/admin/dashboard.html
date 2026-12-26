@@ -1,85 +1,62 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Dashboard</title>
-    <link rel="stylesheet" href="/static/admin.css">
-    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/static/ui.css">
-</head>
-<body>
-    <div class="admin-container">
-        <!-- Sidebar -->
-        <div class="sidebar">
-            <div class="profile-section">
-                <h3>{{ session['username'] }}</h3>
-                <p><a href="/admin_previous_work">Previous Work</a></p>
-                <p><a href="/logout">Logout</a></p>
-            </div>
-        </div>
+{% extends 'base.html' %}
+{% block title %}Create rubric{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<h1>Create a rubric</h1>
+<form id="structure-form" class="card" onsubmit="event.preventDefault();">
+    <h2>1. Describe the essay</h2>
+    <label for="topic">Essay topic</label>
+    <input type="text" id="topic" name="topic" placeholder="Enter topic" required>
 
-        <!-- Main Content -->
-        <main class="main-content builder">
-            <form id="structure-form" class="step" onsubmit="event.preventDefault();">
-                <h2>1. Describe the essay</h2>
-                <label for="topic">Essay topic</label>
-                <input type="text" id="topic" name="topic" placeholder="Enter topic" required>
+    <label for="difficulty">Difficulty level</label>
+    <select id="difficulty" name="difficulty">
+        <option value="Easy">Easy</option>
+        <option value="Medium">Medium</option>
+        <option value="Hard">Hard</option>
+    </select>
 
-                <label for="difficulty">Difficulty level</label>
-                <select id="difficulty" name="difficulty">
-                    <option value="Easy">Easy</option>
-                    <option value="Medium">Medium</option>
-                    <option value="Hard">Hard</option>
-                </select>
+    <label for="standard">Standard</label>
+    <select id="standard" name="standard">
+        <option value="8th">8th</option>
+        <option value="9th">9th</option>
+        <option value="10th">10th</option>
+    </select>
 
-                <label for="standard">Standard</label>
-                <select id="standard" name="standard">
-                    <option value="8th">8th</option>
-                    <option value="9th">9th</option>
-                    <option value="10th">10th</option>
-                </select>
+    <label for="language">Language</label>
+    <select id="language" name="language">
+        <option value="English">English</option>
+        <option value="Hindi">Hindi</option>
+        <option value="Marathi">Marathi</option>
+    </select>
 
-                <label for="language">Language</label>
-                <select id="language" name="language">
-                    <option value="English">English</option>
-                    <option value="Hindi">Hindi</option>
-                    <option value="Marathi">Marathi</option>
-                </select>
+    <p><button type="button" id="generate-btn" class="btn block">Generate rubric</button></p>
+</form>
 
-                <button type="button" id="generate-btn">Generate rubric</button>
-            </form>
+<section class="card">
+    <h2>2. Review the rubric</h2>
+    <textarea id="final-structure-markdown" aria-label="Rubric preview" placeholder="Your rubric will appear here." readonly></textarea>
+</section>
 
-            <section class="step">
-                <h2>2. Review the rubric</h2>
-                <textarea id="final-structure-markdown" aria-label="Rubric preview" placeholder="Your rubric will appear here." readonly></textarea>
-            </section>
+<section class="card">
+    <h2>3. Ask for changes <span class="muted">(optional)</span></h2>
+    <p class="muted">Say what to change, for example "Give grammar 20% and add a section for examples".</p>
+    <textarea id="edit-structure" aria-label="Changes you want" placeholder="Describe your changes..."></textarea>
+    <p><button type="button" id="make-edit-btn" class="btn secondary block">Apply changes</button></p>
+</section>
 
-            <section class="step">
-                <h2>3. Ask for changes (optional)</h2>
-                <p class="hint">Say what to change, for example "Give grammar 20% and add a section for examples".</p>
-                <textarea id="edit-structure" aria-label="Changes you want" placeholder="Describe your changes..."></textarea>
-                <button type="button" id="make-edit-btn">Apply changes</button>
-            </section>
+<details class="card">
+    <summary>Advanced: edit the rubric data by hand</summary>
+    <label for="final-structure">Current rubric (this version is saved)</label>
+    <textarea id="final-structure"></textarea>
+    <label for="structure-json">First generated version</label>
+    <textarea id="structure-json" readonly></textarea>
+</details>
 
-            <details class="step">
-                <summary>Advanced: edit the rubric data by hand</summary>
-                <label for="final-structure">Current rubric (this version is saved)</label>
-                <textarea id="final-structure"></textarea>
-                <label for="structure-json">First generated version</label>
-                <textarea id="structure-json" readonly></textarea>
-            </details>
-
-            <section class="step">
-                <h2>4. Save</h2>
-                <p class="hint">Students can write on this topic once it is saved.</p>
-                <button type="button" id="finalize-structure">Save rubric</button>
-                <p id="finalize-status" role="status"></p>
-            </section>
-        </main>
-    </div>
-
-    <script src="/static/script.js"></script>
-    <script src="/static/ui.js"></script>
-</body>
-</html>
+<section class="card">
+    <h2>4. Save</h2>
+    <p class="muted">Students can write on this topic once it is saved.</p>
+    <p><button type="button" id="finalize-structure" class="btn block">Save rubric</button></p>
+    <p id="finalize-status" role="status"></p>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/script.js"></script>{% endblock %}
