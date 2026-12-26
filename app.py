@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+import limits
 from structure_service import generate_essay_structure, edit_essay_structure
 from evaluation_service import evaluate_essay
 #from feedback_service import generate_feedback 
@@ -30,7 +31,11 @@ def is_admin():
 # Home
 @app.route('/')
 def home():
-    return redirect(url_for('login'))
+    if session.get('role') == 'user':
+        return redirect(url_for('user_dashboard'))
+    if is_admin():
+        return redirect(url_for('admin_dashboard'))
+    return render_template('home.html')
 
 # Login
 @app.route('/login', methods=['GET', 'POST'])
@@ -40,19 +45,29 @@ def login():
         password = request.form['password']
         role = request.form['role']
 
+        ip = limits.client_ip()
+        user_key = f"login:{ip}:{username[:100]}"
         conn = get_db_connection()
+        attempt = limits.take(conn, (user_key, limits.LOGIN_PER_USER), (f"login-ip:{ip}", limits.LOGIN_PER_IP))
+        if not attempt:
+            conn.close()
+            return render_template('auth/login.html', error="Too many failed attempts. Please wait 15 minutes and try again.", username=username), 429
+
         cursor = conn.cursor()
         cursor.execute("SELECT * FROM users WHERE username = %s", (username,))
         user = cursor.fetchone()
         cursor.close()
-        conn.close()
 
         if user and bcrypt.checkpw(password.encode('utf-8'), user['password'].encode('utf-8')) and user['role'] == role:
+            limits.forget(conn, user_key)
+            limits.give_back(conn, attempt)
+            conn.close()
             session['username'] = user['username']
             session['role'] = user['role']
             session['user_id'] = user['id']
             return redirect(url_for('user_dashboard') if role == "user" else url_for('admin_dashboard'))
 
+        conn.close()
         return render_template('auth/login.html', error="Wrong username, password or role.", username=username), 401
     
     return render_template('auth/login.html')
@@ -69,12 +84,22 @@ def register():
             return render_template('auth/register.html', error="Choose a valid role.", username=username), 400
         if role == 'admin':
             code = request.form.get('admin_code', '')
+            conn = get_db_connection()
+            code_attempt = limits.take(conn, (f"admin-code:{limits.client_ip()}", limits.ADMIN_CODE_PER_IP))
+            conn.close()
+            if not code_attempt:
+                return render_template('auth/register.html', error="Too many admin code attempts. Please try again in an hour.", username=username), 429
             if not ADMIN_SIGNUP_CODE or not hmac.compare_digest(code.encode('utf-8'), ADMIN_SIGNUP_CODE.encode('utf-8')):
                 return render_template('auth/register.html', error="That admin code is not correct.", username=username), 403
 
         hashed_password = bcrypt.hashpw(raw_password.encode('utf-8'), bcrypt.gensalt())
 
         conn = get_db_connection()
+        if role == 'admin':
+            limits.give_back(conn, code_attempt)  # the code was right, so it does not count
+        if not limits.take(conn, (f"register:{limits.client_ip()}", limits.REGISTER_PER_IP)):
+            conn.close()
+            return render_template('auth/register.html', error="Too many new accounts from your network. Please try again later.", username=username), 429
         cursor = conn.cursor()
         cursor.execute(
             "INSERT INTO users (username, password, role) VALUES (%s, %s, %s) "
@@ -356,7 +381,27 @@ def submit_essay(rubric_id):
     rubric_structure = json.loads(rubric['structure'])  # ✅ this must be a dict
 
     if request.method == 'POST':
-        essay_text = request.form['essay']
+        essay_text = request.form['essay'].replace('\r\n', '\n')
+
+        def refuse(message, status):
+            return render_template('user/submitessay.html', rubric=rubric, structure=rubric_structure,
+                                   essay_text=essay_text, error=message), status
+
+        if len(essay_text) > limits.MAX_ESSAY_CHARS:
+            cursor.close()
+            conn.close()
+            return refuse(f"Your essay is too long. The limit is {limits.MAX_ESSAY_CHARS} characters.", 413)
+
+        allowed = limits.take(conn,
+                              (f"essay-burst:{user_id}", limits.ESSAY_BURST),
+                              (f"essay-day:{user_id}", limits.ESSAY_DAILY),
+                              ("essay-site", limits.ESSAY_SITE_DAILY))
+        if not allowed:
+            cursor.close()
+            conn.close()
+            return refuse("The essay limit has been reached. Your text is still here. "
+                          "Please try again later: you can send 5 essays in 10 minutes and 20 in a day.", 429)
+
         # Release the connection while the model works
         cursor.close()
         conn.close()
