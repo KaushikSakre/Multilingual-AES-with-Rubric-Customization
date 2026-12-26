@@ -5,14 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login</title>
     <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="/static/ui.css">
 </head>
 <body>
     <div class="login-container">
         <h2>Welcome Back</h2>
         <p>Select your role</p>
+        {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
         <form action="/login" method="POST">
-            <input type="text" name="username" placeholder="Username" required>
-            <input type="password" name="password" placeholder="Password" required>
+            <input type="text" name="username" placeholder="Username" aria-label="Username" autocomplete="username" value="{{ username or '' }}" required>
+            <input type="password" name="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
             <div class="button-container">
                 <button type="submit" name="role" value="user" class="user-btn">Login as User</button>
                 <button type="submit" name="role" value="admin" class="admin-btn">Login as Admin</button>
@@ -20,5 +22,6 @@
         </form>
         <p>Don't have an account? <a href="/register">Register</a></p>
     </div>
+    <script src="/static/ui.js"></script>
 </body>
 </html>
