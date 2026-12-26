@@ -2,8 +2,10 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Essay History</title>
     <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="/static/ui.css">
 </head>
 <body>
 <div class="dashboard-container">
@@ -31,18 +33,21 @@
 
                         <h3>Scores</h3>
                         <ul>
-                            <li><strong>Content:</strong> {{ s.content_score }}%</li>
-                            <li><strong>Grammar:</strong> {{ s.grammar_score }}%</li>
-                            <li><strong>Structure:</strong> {{ s.structure_score }}%</li>
-                            <li><strong>Conclusion:</strong> {{ s.conclusion_score }}%</li>
+                            {% if s.feedback.score_report %}
+                                {% for item in s.feedback.score_report %}
+                                    <li><strong>{{ item.section }}:</strong> {{ item.percentage_awarded }}{% if item.percentage %} / {{ item.percentage }}{% endif %}
+                                        {% if item.comment %}<br><em>{{ item.comment }}</em>{% endif %}</li>
+                                {% endfor %}
+                            {% else %}
+                                <li><strong>Content:</strong> {{ s.content_score }}%</li>
+                                <li><strong>Grammar:</strong> {{ s.grammar_score }}%</li>
+                                <li><strong>Structure:</strong> {{ s.structure_score }}%</li>
+                                <li><strong>Conclusion:</strong> {{ s.conclusion_score }}%</li>
+                            {% endif %}
                         </ul>
 
                         <h3>🗣️ Feedback</h3>
-                        <ul>
-                            {% for key, val in s.feedback.items() %}
-                                <li><strong>{{ key.replace('_', ' ').title() }}:</strong> {{ val }}</li>
-                            {% endfor %}
-                        </ul>
+                        <p>{{ s.feedback.overall_feedback or s.feedback.note or s.feedback.error }}</p>
 
                         <details>
                             <summary>📄 View Submitted Essay</summary>
@@ -56,5 +61,6 @@
         {% endif %}
     </div>
 </div>
+    <script src="/static/ui.js"></script>
 </body>
 </html>
