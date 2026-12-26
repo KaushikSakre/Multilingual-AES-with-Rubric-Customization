@@ -41,113 +41,112 @@ const editInput = document.getElementById("edit-structure");             // opti
 const finalOutput = document.getElementById("final-structure");          // final JSON
 const readablePreview = document.getElementById("final-structure-markdown"); // readable view
 
-// === GENERATE STRUCTURE ===
-generateBtn?.addEventListener("click", async (e) => {
-    e.preventDefault();
-
-    const topic = document.getElementById("topic").value.trim();
-    const difficulty = document.getElementById("difficulty").value.trim();
-    const standard = document.getElementById("standard").value.trim(); 
-    const language = document.getElementById("language").value.trim();
-    
-    if (!topic || !difficulty || !standard || !language) {
-        return alert("Please fill all fields: topic, difficulty, standard, and language.");
+// Sends JSON and always resolves to { ok, data }, even when the server returns an error page.
+async function postJSON(url, body) {
+    try {
+        const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        return { ok: res.ok, data };
+    } catch (err) {
+        return { ok: false, data: { error: "Something went wrong. Please try again." } };
     }
+}
 
-    const res = await fetch("/generate_structure", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            topic,
-            difficulty,
-            standard,
-            language // ✅ MUST be here
-        })
+// Shows a spinner on the button until the work finishes, and blocks double clicks.
+function onClick(button, work) {
+    button?.addEventListener("click", async () => {
+        button.disabled = true;
+        button.classList.add("is-loading");
+        try {
+            await work();
+        } finally {
+            button.disabled = false;
+            button.classList.remove("is-loading");
+        }
     });
-    
+}
 
-    const data = await res.json();
+function showStatus(message, isError = false) {
+    const status = document.getElementById("finalize-status");
+    status.textContent = message;
+    status.classList.toggle("is-error", isError);
+}
 
-    if (data.structure) {
-        const markdown = structureToMarkdown(data.structure);
-        const rawJson = JSON.stringify(data.structure, null, 2);
+function readForm() {
+    const value = id => document.getElementById(id).value.trim();
+    return { topic: value("topic"), difficulty: value("difficulty"), standard: value("standard"), language: value("language") };
+}
 
-        structureOutput.value = markdown;
-        finalOutput.value = rawJson;
-        readablePreview.value = markdown;
+function showRubric(structure) {
+    finalOutput.value = JSON.stringify(structure, null, 2);
+    readablePreview.value = structureToMarkdown(structure);
+    window.currentStructure = structure;
+    showStatus("");
+}
 
-        window.currentStructure = data.structure;
-        alert("✅ Structure generated successfully!");
-    } else {
-        alert("❌ Failed to generate structure.");
+// Keep the preview in step with manual edits.
+finalOutput?.addEventListener("input", () => {
+    try {
+        readablePreview.value = structureToMarkdown(JSON.parse(finalOutput.value));
+        showStatus("");
+    } catch (err) {
+        showStatus("The rubric data is not valid yet.", true);
     }
 });
 
+// === GENERATE STRUCTURE ===
+onClick(generateBtn, async () => {
+    const details = readForm();
+    if (!details.topic) return alert("Please enter an essay topic.");
+
+    const { data } = await postJSON("/generate_structure", details);
+    if (!data.structure) return alert(data.error || "Could not generate the rubric. Please try again.");
+
+    structureOutput.value = JSON.stringify(data.structure, null, 2);
+    showRubric(data.structure);
+});
 
 // === MAKE EDIT ===
-editBtn?.addEventListener("click", async () => {
-    const original = window.currentStructure;
-    const current = JSON.parse(finalOutput.value);
+onClick(editBtn, async () => {
     const suggestion = editInput.value.trim();
+    if (!window.currentStructure) return alert("Generate a rubric first.");
+    if (!suggestion) return alert("Describe the change you want.");
 
-    if (!original || !suggestion) return alert("Missing original structure or suggestion.");
-
-    const res = await fetch('/api/make_edit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            original_structure: original,
-            current_structure: current,
-            suggested_edit: suggestion
-        })
-    });
-
-    const data = await res.json();
-    if (data.success) {
-        const updated = data.updated_structure;
-        const updatedJSON = JSON.stringify(updated, null, 2);
-        const updatedMarkdown = structureToMarkdown(updated);
-
-        finalOutput.value = updatedJSON;
-        readablePreview.value = updatedMarkdown;
-
-        window.currentStructure = updated;
-        alert("✅ Edit applied successfully.");
-    } else {
-        alert("❌ Edit failed: " + (data.error || "Unknown error"));
+    let current;
+    try {
+        current = JSON.parse(finalOutput.value);
+    } catch (err) {
+        return alert("The rubric data is not valid. Check the Advanced section.");
     }
+
+    const { data } = await postJSON("/api/make_edit", {
+        original_structure: window.currentStructure,
+        current_structure: current,
+        suggested_edit: suggestion
+    });
+    if (!data.success) return alert("Could not apply the change: " + (data.error || "Please try again."));
+
+    showRubric(data.updated_structure);
+    editInput.value = "";
 });
 
 // === FINALIZE STRUCTURE ===
-finalizeBtn?.addEventListener("click", async () => {
-    const topic = document.getElementById("topic").value.trim();
-    const difficulty = document.getElementById("difficulty").value.trim();
-    const standard = document.getElementById("standard").value.trim(); 
-    const language = document.getElementById("language").value.trim();
-    let finalStructure;
+onClick(finalizeBtn, async () => {
+    const details = readForm();
+    if (!details.topic || !finalOutput.value.trim()) return showStatus("Enter a topic and generate a rubric first.", true);
 
+    let structure;
     try {
-        finalStructure = JSON.parse(finalOutput.value);
+        structure = JSON.parse(finalOutput.value);
     } catch (err) {
-        return alert("❌ Invalid JSON in Final Structure box.");
+        return showStatus("The rubric data is not valid. Check the Advanced section.", true);
     }
 
-    const res = await fetch("/finalize_structure", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            topic,
-            difficulty,
-            language,
-            standard,
-            structure: finalStructure
-        })
-    });
-
-    const result = await res.json();
-    if (res.ok) {
-        alert("✅ Structure finalized and saved to DB!");
-    } else {
-        alert("❌ Finalization failed: " + (result?.error || "Unknown error"));
-    }
+    const { ok, data } = await postJSON("/finalize_structure", { ...details, structure });
+    if (ok) showStatus("Saved. Students can now write on this topic.");
+    else showStatus(data.error || "Could not save the rubric.", true);
 });
