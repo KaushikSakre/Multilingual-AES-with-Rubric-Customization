@@ -1,101 +1,84 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Multilingual Essay Scoring: feedback in English, Hindi and Marathi</title>
-    <meta name="description" content="Teachers set the rubric. Students get an AI score and feedback on their essays in English, Hindi or Marathi.">
-    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/static/home.css">
-</head>
-<body>
-<header class="top wrap">
-    <a class="brand" href="/">Multilingual Essay Scoring</a>
-    <nav aria-label="Main">
-        <a class="section-link" href="#features">Features</a>
-        <a class="section-link" href="#how">How it works</a>
-        <a class="section-link" href="#faq">Questions</a>
-        <a href="/login">Log in</a>
-        <a class="btn small" href="/register">Sign up</a>
-    </nav>
-</header>
-
-<main>
-    <section class="hero wrap">
-        <div>
-            <h1>Essay feedback in English, <span lang="hi">हिन्दी</span> and <span lang="mr">मराठी</span></h1>
-            <p class="lead">Teachers decide what a good essay needs. Students write, and get a score with comments on each part, in the same language.</p>
-            <div class="actions">
-                <a class="btn" href="/register">Get started</a>
-                <a class="btn ghost" href="/login">I have an account</a>
-            </div>
+{% extends 'base.html' %}
+{% block title %}Home{% endblock %}
+{% block guest_links %}
+<a class="section-link" href="#features">Features</a>
+<a class="section-link" href="#how">How it works</a>
+<a class="section-link" href="#faq">Questions</a>
+{% endblock %}
+{% block content %}
+<section class="hero">
+    <div>
+        <h1>Essay feedback in English, <span lang="hi">हिन्दी</span> and <span lang="mr">मराठी</span></h1>
+        <p class="lead">Teachers decide what a good essay needs. Students write, and get a score with comments on each part, in the same language.</p>
+        <div class="actions">
+            <a class="btn" href="/register">Get started</a>
+            <a class="btn secondary" href="/login">I have an account</a>
         </div>
-        <figure class="sample">
-            <figcaption>Example of the feedback</figcaption>
-            <ul>
-                <li><span>Introduction</span><b>8 / 10</b></li>
-                <li><span>Main body</span><b>32 / 40</b></li>
-                <li><span>Grammar</span><b>12 / 15</b></li>
-                <li><span>Conclusion</span><b>7 / 10</b></li>
-            </ul>
-            <p>Good opening and clear points. Add one more example and end with your own opinion.</p>
-        </figure>
-    </section>
+    </div>
+    <figure class="card" style="margin:0">
+        <figcaption class="muted">Example of the feedback</figcaption>
+        <ul class="score">
+            {% for name, got, out in [('Introduction', 8, 10), ('Main body', 32, 40), ('Grammar', 12, 15), ('Conclusion', 7, 10)] %}
+            <li>
+                <div class="row"><span>{{ name }}</span><span>{{ got }} / {{ out }}</span></div>
+                <div class="bar"><span style="width:{{ got / out * 100 }}%"></span></div>
+            </li>
+            {% endfor %}
+        </ul>
+        <p class="muted">Good opening and clear points. Add one more example and end with your own opinion.</p>
+    </figure>
+</section>
 
-    <section class="wrap" id="about">
-        <h2>What is this?</h2>
-        <p class="intro">Checking essays by hand takes hours, and students often wait days to hear what to improve. Multilingual Essay Scoring lets a teacher set out what a good essay needs, then gives each student a score and comments on every part soon after they submit. It works in English, Hindi and Marathi, for students in 8th to 10th standard.</p>
-    </section>
+<section class="section" data-reveal>
+    <h2>What is this?</h2>
+    <p class="lead">Checking essays by hand takes hours, and students often wait days to hear what to improve. Multilingual Automated Essay Scoring and Feedback Generation lets a teacher set out what a good essay needs, then gives each student a score and comments on every part soon after they submit. It works in English, Hindi and Marathi, for students in 8th to 10th standard.</p>
+</section>
 
-    <section class="wrap" id="features">
-        <h2>What you get</h2>
-        <div class="grid">
-            <article><h3>Three languages</h3><p>Topics, rubrics and feedback in English, <span lang="hi">हिन्दी</span> or <span lang="mr">मराठी</span>.</p></article>
-            <article><h3>Your own rubric</h3><p>The AI drafts the sections and weights. You change anything before saving.</p></article>
-            <article><h3>Feedback part by part</h3><p>Each section of the rubric gets its own score and comment, plus overall advice.</p></article>
-            <article><h3>Clear expectations</h3><p>Students see what the essay should cover before they start writing.</p></article>
-            <article><h3>Essay history</h3><p>Students can reread past essays and feedback to see how they are doing.</p></article>
-            <article><h3>Works on phones</h3><p>Nothing to install. Use it in the browser on a phone or computer.</p></article>
-        </div>
-    </section>
+<section class="section" id="features" data-reveal>
+    <h2>What you get</h2>
+    <div class="grid">
+        <article class="card lift"><h3>Three languages</h3><p class="muted">Topics, rubrics and feedback in English, <span lang="hi">हिन्दी</span> or <span lang="mr">मराठी</span>.</p></article>
+        <article class="card lift"><h3>Your own rubric</h3><p class="muted">The AI drafts the sections and weights. You change anything before saving.</p></article>
+        <article class="card lift"><h3>Feedback part by part</h3><p class="muted">Each section of the rubric gets its own score and comment, plus overall advice.</p></article>
+        <article class="card lift"><h3>Clear expectations</h3><p class="muted">Students see what the essay should cover before they start writing.</p></article>
+        <article class="card lift"><h3>Essay history</h3><p class="muted">Students can reread past essays and feedback to see how they are doing.</p></article>
+        <article class="card lift"><h3>Works on phones</h3><p class="muted">Nothing to install. Use it in the browser on a phone or computer.</p></article>
+    </div>
+</section>
 
-    <section class="wrap" id="how">
-        <h2>How it works</h2>
-        <div class="cards">
-            <article>
-                <h3>For teachers</h3>
-                <ol>
-                    <li>Enter a topic, level, standard and language.</li>
-                    <li>Review the rubric the AI drafts, and change it as you like.</li>
-                    <li>Save it, and students can start writing.</li>
-                </ol>
-            </article>
-            <article>
-                <h3>For students</h3>
-                <ol>
-                    <li>Choose your language and a topic.</li>
-                    <li>Read what the essay should cover, then write.</li>
-                    <li>Get your score and comments, and see them again in your history.</li>
-                </ol>
-            </article>
-        </div>
-        <p class="note">Scores and comments are written by AI and can be wrong. Treat them as practice feedback, and ask a teacher for marks that count.</p>
-    </section>
-    <section class="wrap" id="faq">
-        <h2>Common questions</h2>
-        <details><summary>Who can create rubrics?</summary><p>Teachers with an admin code from the site owner. Anyone can create a student account.</p></details>
-        <details><summary>Are the scores final marks?</summary><p>No. They are AI practice feedback and can be wrong. A teacher should decide any marks that count.</p></details>
-        <details><summary>What happens to my essay?</summary><p>It is saved to your history and sent to Groq, the AI service that scores it. Do not put private personal details in an essay.</p></details>
-        <details><summary>Is there a limit?</summary><p>Each student can send 5 essays in 10 minutes and 20 in a day, up to 10,000 characters each. There is also a daily limit for the whole site.</p></details>
-    </section>
+<section class="section" id="how" data-reveal>
+    <h2>How it works</h2>
+    <div class="grid">
+        <article class="card">
+            <h3>For teachers</h3>
+            <ol>
+                <li>Enter a topic, level, standard and language.</li>
+                <li>Review the rubric the AI drafts, and change it as you like.</li>
+                <li>Save it, and students can start writing.</li>
+            </ol>
+        </article>
+        <article class="card">
+            <h3>For students</h3>
+            <ol>
+                <li>Choose your language and a topic.</li>
+                <li>Read what the essay should cover, then write.</li>
+                <li>Get your score and comments, and see them again in your history.</li>
+            </ol>
+        </article>
+    </div>
+</section>
 
-    <section class="wrap cta">
-        <h2>Ready to write?</h2>
-        <p>Create a student account and pick your first topic.</p>
-        <a class="btn" href="/register">Create an account</a>
-    </section>
-</main>
+<section class="section" id="faq" data-reveal>
+    <h2>Common questions</h2>
+    <details class="card"><summary>Who can create rubrics?</summary><p>Teachers with an admin code from the site owner. Anyone can create a student account.</p></details>
+    <details class="card"><summary>Are the scores final marks?</summary><p>No. They are AI practice feedback and can be wrong. A teacher should decide any marks that count.</p></details>
+    <details class="card"><summary>What happens to my essay?</summary><p>It is saved to your history and sent to Groq, the AI service that scores it. Do not put private personal details in an essay.</p></details>
+    <details class="card"><summary>Is there a limit?</summary><p>Each student can send 5 essays in 10 minutes and 20 in a day, up to 10,000 characters each. There is also a daily limit for the whole site.</p></details>
+</section>
 
-<footer class="wrap">Multilingual Essay Scoring</footer>
-</body>
-</html>
+<section class="section center" data-reveal>
+    <h2>Ready to write?</h2>
+    <p class="muted">Create a student account and pick your first topic.</p>
+    <a class="btn" href="/register">Create an account</a>
+</section>
+{% endblock %}
