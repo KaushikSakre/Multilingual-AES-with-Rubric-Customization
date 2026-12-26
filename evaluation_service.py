@@ -3,36 +3,12 @@ import re
 from llm_config import llm  
 
 
-def detect_rubric_language(rubric):
-    """
-    Detects the language used in the rubric based on Unicode patterns.
-    Supports English, Hindi, and Marathi.
-    """
-    section_text = ""
-    if isinstance(rubric, dict) and "rubric" in rubric:
-        rubric = rubric["rubric"]
-
-    if isinstance(rubric, list) and rubric:
-        section_text = rubric[0].get("section", "") + rubric[0].get("description", "")
-
-    # Marathi Unicode range (Devanagari + Marathi-specific words)
-    if re.search(r'[अ-हऀ-ॿ]', section_text):
-        if 'च्या' in section_text or 'विवेचन' in section_text or 'निबंध' in section_text:
-            return "Marathi"
-        elif 'के' in section_text or 'है' in section_text:
-            return "Hindi"
-        else:
-            return "Hindi"  # fallback to Hindi for Devanagari
-    else:
-        return "English"
-
-
-def evaluate_essay(essay_text, rubrics):
+def evaluate_essay(essay_text, rubrics, language):
     """
     Evaluates the essay based on finalized rubrics.
     - Uses rubric-defined weight distribution for content & grammar.
     """
-    detected_language = detect_rubric_language(rubrics)
+
    
     example_format = {
         "score_report": [
@@ -105,7 +81,7 @@ def evaluate_essay(essay_text, rubrics):
     3. After evaluating all sections, compute the **total score** out of 100 based on the awarded percentage for each section.
 
     4. Provide an **overall_feedback** paragraph that summarizes the essay’s strengths and areas for improvement.
-    5. While providing feedback, ensure to use the same language as {detected_language} used in the rubric.
+    5. Write every comment and the overall_feedback in {language}. Keep the JSON keys in English.
     6. Do not use the term "thesis" or "thesis statement".
     7. Use simple and clear language, avoiding technical jargon or complex terms.
     Follow this JSON format strictly:
@@ -113,7 +89,7 @@ def evaluate_essay(essay_text, rubrics):
 
     Note:
     - Ensure the structure and keys are exactly as shown.
-    - Feedback must be in the same language as the essay.
+    - Feedback must be in {language}.
     - Avoid repeating rubric descriptions. Focus only on how the essay performs.
     - Use clear and simple words.
     - Avoid using technical jargon or complex terms.
