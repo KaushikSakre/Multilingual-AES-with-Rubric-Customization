@@ -1,0 +1,6 @@
+mysql_backup/
+instance/
+MAESRC.png
+.env
+.venv/
+venv/
