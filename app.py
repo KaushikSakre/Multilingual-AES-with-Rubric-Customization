@@ -1,31 +1,31 @@
 from flask import Flask, render_template, request, redirect, url_for, session, jsonify
-import mysql.connector
-import configparser
+import os
+import hmac
 import bcrypt
 import json
+import re
+import psycopg
+from psycopg.rows import dict_row
+from dotenv import load_dotenv
+
+load_dotenv()
+
 from structure_service import generate_essay_structure, edit_essay_structure
 from evaluation_service import evaluate_essay
-from llm_config import llm  
 #from feedback_service import generate_feedback 
-import ast
-import re
 
-# Load config
-config = configparser.ConfigParser()
-config.read('config.ini')
+app = Flask(__name__, static_folder='public/static', static_url_path='/static')
+app.secret_key = os.environ['SECRET_KEY']
 
-app = Flask(__name__)
-app.secret_key = config['app']['secret_key']
-
-db_config = {
-    'host': config['mysql']['host'],
-    'user': config['mysql']['user'],
-    'password': config['mysql']['password'],
-    'database': config['mysql']['database']
-}
+DATABASE_URL = os.environ['DATABASE_URL']
+# Admin accounts can only be registered with this code. Unset means no new admins.
+ADMIN_SIGNUP_CODE = os.getenv('ADMIN_SIGNUP_CODE')
 
 def get_db_connection():
-    return mysql.connector.connect(**db_config)
+    return psycopg.connect(DATABASE_URL, row_factory=dict_row)
+
+def is_admin():
+    return session.get('role') == 'admin'
 
 # Home
 @app.route('/')
@@ -41,7 +41,7 @@ def login():
         role = request.form['role']
 
         conn = get_db_connection()
-        cursor = conn.cursor(dictionary=True)
+        cursor = conn.cursor()
         cursor.execute("SELECT * FROM users WHERE username = %s", (username,))
         user = cursor.fetchone()
         cursor.close()
@@ -64,27 +64,31 @@ def register():
         username = request.form['username']
         raw_password = request.form['password']
         role = request.form.get('role')
+
+        if role not in ('user', 'admin'):
+            return "Invalid role!", 400
+        if role == 'admin':
+            code = request.form.get('admin_code', '')
+            if not ADMIN_SIGNUP_CODE or not hmac.compare_digest(code.encode('utf-8'), ADMIN_SIGNUP_CODE.encode('utf-8')):
+                return "Invalid admin signup code!", 403
+
         hashed_password = bcrypt.hashpw(raw_password.encode('utf-8'), bcrypt.gensalt())
 
         conn = get_db_connection()
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM users WHERE username = %s", (username,))
-        existing_user = cursor.fetchone()
-
-        if existing_user:
-            cursor.close()
-            conn.close()
-            return "User already exists!"
-
         cursor.execute(
-            "INSERT INTO users (username, password, role) VALUES (%s, %s, %s)", 
+            "INSERT INTO users (username, password, role) VALUES (%s, %s, %s) "
+            "ON CONFLICT (username) DO NOTHING RETURNING id",
             (username, hashed_password.decode('utf-8'), role)
         )
+        new_user = cursor.fetchone()
         conn.commit()
-
-        user_id = cursor.lastrowid
         cursor.close()
         conn.close()
+
+        if not new_user:
+            return "User already exists!"
+        user_id = new_user['id']
 
         session['username'] = username
         session['role'] = role
@@ -113,7 +117,7 @@ def user_dashboard():
         return redirect(url_for('select_language'))
 
     conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
+    cursor = conn.cursor()
 
     cursor.execute("""
         SELECT r.id, r.topic, r.difficulty_level, r.standard, r.language, r.structure, u.username AS created_by
@@ -142,6 +146,9 @@ def admin_dashboard():
 # Generate Structure
 @app.route('/generate_structure', methods=['POST'])
 def generate_structure():
+    if not is_admin():
+        return jsonify({"error": "Admin login required"}), 403
+
     data = request.get_json()
     topic = data.get('topic')
     difficulty_level = data.get('difficulty')
@@ -177,6 +184,9 @@ def generate_structure():
 # Finalize Structure
 @app.route('/finalize_structure', methods=['POST'])
 def finalize_structure():
+    if not is_admin():
+        return jsonify({"status": "fail", "error": "Admin login required"}), 403
+
     data = request.get_json()
     topic = data.get('topic')
     difficulty_level = data.get('difficulty')
@@ -213,6 +223,9 @@ def finalize_structure():
 # Make Edit
 @app.route('/api/make_edit', methods=['POST'])
 def make_edit():
+    if not is_admin():
+        return jsonify({"success": False, "error": "Admin login required"}), 403
+
     data = request.json
     original_structure = data.get('original_structure')
     current_structure = data.get('current_structure')
@@ -265,7 +278,7 @@ def admin_previous_work():
         return redirect(url_for('login'))
 
     conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
+    cursor = conn.cursor()
     cursor.execute("SELECT * FROM rubrics ORDER BY created_at DESC")
     rubrics = cursor.fetchall()
     cursor.close()
@@ -288,7 +301,7 @@ def essay_history():
 
     user_id = session['user_id']
     conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
+    cursor = conn.cursor()
 
     cursor.execute("""
         SELECT s.id AS submission_id, s.content AS essay, s.submitted_at, 
@@ -307,7 +320,9 @@ def essay_history():
     for sub in submissions:
         if sub['feedback_text']:
             try:
-                sub['feedback'] = json.loads(sub['feedback_text'])
+                feedback = json.loads(sub['feedback_text'])
+                # Feedback is saved as a plain string; the template expects a dict
+                sub['feedback'] = feedback if isinstance(feedback, dict) else {"overall_feedback": feedback}
             except:
                 sub['feedback'] = {"error": "Invalid feedback format"}
         else:
@@ -326,7 +341,7 @@ def submit_essay(rubric_id):
     user_id = session['user_id']  # ✅ moved here to avoid UnboundLocalError
 
     conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
+    cursor = conn.cursor()
 
     # Get rubric info
     cursor.execute("SELECT * FROM rubrics WHERE id = %s", (rubric_id,))
@@ -347,12 +362,13 @@ def submit_essay(rubric_id):
         cursor.execute("""
             INSERT INTO submissions (user_id, rubric_id, content)
             VALUES (%s, %s, %s)
+            RETURNING id
         """, (user_id, rubric_id, essay_text))
-        submission_id = cursor.lastrowid
+        submission_id = cursor.fetchone()['id']
         conn.commit()
 
         # ✅ Evaluate essay
-        scores = evaluate_essay(essay_text, rubric_structure)
+        scores = evaluate_essay(essay_text, rubric_structure, rubric['language'])
         #feedback_json = evaluate(essay_text, rubric_structure)
 
         # ✅ Extract scores properly from score_report
